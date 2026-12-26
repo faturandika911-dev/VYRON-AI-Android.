@@ -4,9 +4,7 @@ name: Build VYRON AI APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "VYRON_AI_Android_Starter_v0.1.0.zip"
-      - ".github/workflows/build-apk.yml"
+    branches: [ main ]
 
 jobs:
   build:
@@ -17,16 +15,37 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: '8.9'
 
       - name: Extract project
         run: |
           unzip -q VYRON_AI_Android_Starter_v0.1.0.zip -d project
           test -f project/VYRON_AI_Android/settings.gradle
+
+      - name: Fix Java Kotlin compatibility
+        working-directory: project/VYRON_AI_Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }"""
+          )
+          p.write_text(s)
+          PY
 
       - name: Build APK
         working-directory: project/VYRON_AI_Android
